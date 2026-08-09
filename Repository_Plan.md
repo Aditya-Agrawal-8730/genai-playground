@@ -72,7 +72,7 @@
 - Note: local dev tool, no auth, not production-ready
 
 ## Backlog
-- Streaming chat responses (`.stream()` + `st.write_stream()`)
+- ~~Streaming chat responses (`.stream()` + `st.write_stream()`)~~
 - `@traceable` on non-LangChain calls (ComfyUI, OpenAI images)
 - Non-blocking ComfyUI jobs (currently blocks on WebSocket wait)
 - Undo/version history for image edits

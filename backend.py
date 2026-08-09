@@ -17,6 +17,13 @@ app = FastAPI(title="OpenAI Chatbot API")
 with open("config.json", 'r', encoding='utf-8') as file:
     config = json.load(file)
 ALLOWED_MODELS = config["openai_models"]
+DEFAULT_MODEL = config.get("default_model", ALLOWED_MODELS[0])
+
+if DEFAULT_MODEL not in ALLOWED_MODELS:
+    raise ValueError(f"default_model {DEFAULT_MODEL!r} is not in openai_models")
+
+def resolve_model(name: str) -> str:
+    return name if name in ALLOWED_MODELS else DEFAULT_MODEL
 
 class HistoryTurn(BaseModel):
     role: str                              # "user" | "assistant"
@@ -68,7 +75,7 @@ def build_messages(request: ChatRequest) -> list:
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    model_name = request.model if request.model in ALLOWED_MODELS else "gpt-5.4-mini"
+    model_name = resolve_model(request.model)
     llm = ChatOpenAI(
         model=model_name,
         api_key=os.getenv("OPENAI_API_KEY"),
@@ -81,7 +88,7 @@ def chat(request: ChatRequest):
 
 @app.post("/chat/stream")
 def chat_stream(request: ChatRequest):
-    model_name = request.model if request.model in ALLOWED_MODELS else "gpt-5.4-mini"
+    model_name = resolve_model(request.model)
     llm = ChatOpenAI(
         model=model_name,
         api_key=os.getenv("OPENAI_API_KEY"),
