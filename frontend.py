@@ -21,6 +21,8 @@ with st.sidebar:
     max_tokens = st.number_input("Max tokens", min_value=32, max_value=8192, value=2048, step=32)
     if st.button("Clear chat"):
         st.session_state.messages = []
+        st.session_state.uploader_key += 1
+        st.rerun()
 
 # Keep chat history in session state
 if "messages" not in st.session_state:
@@ -29,10 +31,17 @@ if "messages" not in st.session_state:
 # Display past messages
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
+        if msg.get("image_base64"):
+            st.image(base64.b64decode(msg["image_base64"]), width=200)
         st.markdown(msg["content"])
 
+if "uploader_key" not in st.session_state:
+    st.session_state.uploader_key = 0
+
 uploaded_image = st.file_uploader(
-    "Attach an image (optional)", type=["png", "jpg", "jpeg", "webp", "gif"]
+    "Attach an image (optional)",
+    type=["png", "jpg", "jpeg", "webp"],
+    key=f"image_uploader_{st.session_state.uploader_key}",
 )
 if uploaded_image:
     st.image(uploaded_image, caption="Attached image", width=200)
@@ -49,18 +58,23 @@ def stream_response(payload):
                 yield chunk
 
 if user_input:
-
     image_base64 = None
     image_mime_type = None
     if uploaded_image:
-        image_bytes = uploaded_image.getvalue()
-        image_base64 = base64.b64encode(image_bytes).decode("utf-8")
-        image_mime_type = uploaded_image.type  # e.g. "image/png"
+        image_base64 = base64.b64encode(uploaded_image.getvalue()).decode("utf-8")
+        image_mime_type = uploaded_image.type
 
-    display_text = user_input + (" 🖼️ [image attached]" if uploaded_image else "")
-    st.session_state.messages.append({"role": "user", "content": display_text})
+    st.session_state.messages.append({
+        "role": "user",
+        "content": user_input,
+        "image_base64": image_base64,
+        "image_mime_type": image_mime_type,
+    })
+
     with st.chat_message("user"):
-        st.markdown(display_text)
+        if image_base64:
+            st.image(base64.b64decode(image_base64), width=200)
+        st.markdown(user_input)
 
     payload = {
         "system": system_input,
@@ -77,5 +91,7 @@ if user_input:
             try:
                 reply = st.write_stream(stream_response(payload))
                 st.session_state.messages.append({"role": "assistant", "content": reply})
+                st.session_state.uploader_key += 1   # reset the uploader
+                st.rerun()
             except Exception as e:
                 st.error(f"Error: {e}")

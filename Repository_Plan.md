@@ -7,7 +7,7 @@
 
 ## Chat (main surface)
 - ~~Streaming of Output~~
-- Single conversation thread: text + images inline
+- ~~Single conversation thread: text + images inline~~
 - Image input (upload into chat)
 - Uploaded images persist in history and render on conversation reload
 - Re-attach stored images into LLM context when relevant
