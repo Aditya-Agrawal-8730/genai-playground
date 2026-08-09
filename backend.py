@@ -1,7 +1,9 @@
 import os
 import json
+import base64
 from fastapi import FastAPI
 from pydantic import BaseModel
+from typing import Optional
 from dotenv import load_dotenv
 
 from langchain_openai import ChatOpenAI
@@ -22,6 +24,8 @@ class ChatRequest(BaseModel):
     history: list[dict] = []  # [{"role": "user"/"assistant", "content": "..."}]
     model: str
     max_tokens: int
+    image_base64: Optional[str] = None   # raw base64 string, no data: prefix
+    image_mime_type: Optional[str] = None  # e.g. "image/png"
 
 class ChatResponse(BaseModel):
     reply: str
@@ -45,7 +49,16 @@ def chat(request: ChatRequest):
         elif turn["role"] == "assistant":
             messages.append(AIMessage(content=turn["content"]))
 
-    messages.append(HumanMessage(content=request.message))
+    # Build the current user message — multimodal if an image is attached
+    if request.image_base64:
+        data_url = f"data:{request.image_mime_type};base64,{request.image_base64}"
+        content = [
+            {"type": "text", "text": request.message},
+            {"type": "image_url", "image_url": {"url": data_url}},
+        ]
+        messages.append(HumanMessage(content=content))
+    else:
+        messages.append(HumanMessage(content=request.message))
 
     response = llm.invoke(messages)
 

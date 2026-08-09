@@ -16,7 +16,7 @@
 
 ## Chat Backends
 - ~~OpenAI API ChatBot Support~~
-    - Image Input Support
+    - ~~Image Input Support~~
 - Ollama (Local & RunPod) ChatBot Support
     - Configurable base URL via env var
     - Optional auth for remote (RunPod) instances
